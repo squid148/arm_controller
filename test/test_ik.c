@@ -5,6 +5,27 @@
 
 #define DEG2RAD (3.14159265f / 180.0f)
 
+void reach_sweep (const ArmGeometry *g, float z) {
+    JointAngles q; //new joing angles struct
+    int r_min=-1; //-1 means not found yet
+    int r_max=-1; //
+
+    for (int r=100; r<=600; r++) {//100 to 600 sweep in incremements of 1
+        int s=ik_solve(g,r,0.0f,z,0.0f, &q);
+            if (s==0){
+                if (r_min <0){ //inner edge assignment
+                    r_min=r;
+                }
+                r_max = r; // no need for condition loop since r is overwritten until last reachable r
+            }
+    }
+     if (r_min < 0) {
+        printf("z = %.0f mm: nothing reachable\n", z);
+    } else {
+        printf("z = %.0f mm: reach %d to %d mm\n", z, r_min, r_max);
+    }
+}
+
 int main(void)
 {
     ArmGeometry g = { 90.0f, 146.1f, 300.0f, 81.0f };  //H, L1, L2, L3 
@@ -42,6 +63,7 @@ int main(void)
             }
         }                               
         printf("%d failures\n", fails);
+        reach_sweep(&g, 21.0f);
         return fails;
        
        /*radian conversion can be done with /2*pi(), calling Ik for each row would be a for with i 
@@ -51,6 +73,3 @@ int main(void)
        */
 }
 
-void reach_sweep (const ArmGeometry *g, float z) {
-    
-}

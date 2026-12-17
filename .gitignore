@@ -1,0 +1,16 @@
+# Build output
+*.exe
+*.o
+*.obj
+*.out
+*.a
+*.lib
+*.dll
+*.so
+build/
+
+# Editor / OS
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

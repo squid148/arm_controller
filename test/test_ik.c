@@ -3,10 +3,12 @@
 #include <math.h>
 #include "ik.h"
 
+#define DEG2RAD (3.14159265f / 180.0f)
+
 int main(void)
 {
     ArmGeometry g = { 90.0f, 146.1f, 300.0f, 81.0f };  //H, L1, L2, L3 
-    float t[][4] = { /* x, y, z (mm), pitch (deg) */
+    float t[][4] = { // x, y, z (mm), pitch (deg)
         {250, 0, 0, -90}, {300, 0, 50, -90}, {200, 200, 20, -90},
         {0, 250, 100, -45}, {350, -100, 0, 0}, {400, 0, 0, -90}, {600, 0, 0, -90},
     };
@@ -14,4 +16,19 @@ int main(void)
        If it fails, print OUT_OF_REACH. Otherwise call fk_solve and
        print the 4 angles in degrees and the position error in mm.
        Count a FAIL if the error is 0.1 mm or more. Return the fail count. */
+
+       int n = sizeof t / sizeof t[0];
+
+       for (int i=0; i<n; i++) {
+            printf("%.1f %.1f %.1f %.1f\n",t[i][0], t[i][1], t[i][2], t[i][3]);
+            JointAngles q; //holds answers/outputs
+            int s = ik_solve(&g, t[i][0], t[i][1], t[i][2], t[i][3]*DEG2RAD, &q); //only converting 4th column since that is the only angle (pitch)
+            printf ("\n%d %.2f %.2f %.2f %.2f\n", s, q.base/DEG2RAD, q.shoulder/DEG2RAD, q.elbow/DEG2RAD, q.wrist/DEG2RAD); //0 means ok and 1 means unreachable
+        }
+       
+       /*radian conversion can be done with /2*pi(), calling Ik for each row would be a for with i 
+        being used as the row value, e.g. t[i][3] and then the ik would be called however many times needed
+        print the 4 angles out using ? print loop?
+        if error_mm>0.1 int fail + 1 and print fail.
+       */
 }

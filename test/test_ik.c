@@ -18,17 +18,39 @@ int main(void)
        Count a FAIL if the error is 0.1 mm or more. Return the fail count. */
 
        int n = sizeof t / sizeof t[0];
+        int fails=0;
 
        for (int i=0; i<n; i++) {
-            printf("%.1f %.1f %.1f %.1f\n",t[i][0], t[i][1], t[i][2], t[i][3]);
             JointAngles q; //holds answers/outputs
             int s = ik_solve(&g, t[i][0], t[i][1], t[i][2], t[i][3]*DEG2RAD, &q); //only converting 4th column since that is the only angle (pitch)
-            printf ("\n%d %.2f %.2f %.2f %.2f\n", s, q.base/DEG2RAD, q.shoulder/DEG2RAD, q.elbow/DEG2RAD, q.wrist/DEG2RAD); //0 means ok and 1 means unreachable
-        }
+           
+            if (s==0) {
+                 printf ("\n%d %.2f %.2f %.2f %.2f\n", s, q.base/DEG2RAD, q.shoulder/DEG2RAD, q.elbow/DEG2RAD, q.wrist/DEG2RAD); //0 means ok and 1 means unreachable
+                float fx,fy,fz;
+                fk_solve(&g, &q, &fx, &fy, &fz);
+                float dx=fx-t[i][0]; //checking for difference target and FK output
+                float dy=fy-t[i][1];
+                float dz=fz-t[i][2];
+                float total_err=sqrtf((dx *dx)+(dy * dy) + (dz * dz));
+                printf("error %.4f mm\n",total_err);
+                    if (total_err>=0.1f) {
+                    fails++;
+                    }                       
+            }                           
+            else {                      
+                printf("out of reach\n");
+            }
+        }                               
+        printf("%d failures\n", fails);
+        return fails;
        
        /*radian conversion can be done with /2*pi(), calling Ik for each row would be a for with i 
         being used as the row value, e.g. t[i][3] and then the ik would be called however many times needed
         print the 4 angles out using ? print loop?
         if error_mm>0.1 int fail + 1 and print fail.
        */
+}
+
+void reach_sweep (const ArmGeometry *g, float z) {
+    
 }

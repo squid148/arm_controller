@@ -111,6 +111,8 @@ sim/arm_sim < sim/e_safety.txt > sim/e_safety_log.txt
 sim/arm_sim < sim/g_workspace.txt > sim/g_workspace_log.txt
 sim/arm_sim            (type commands like in the Serial Monitor; Ctrl+C quits)
 ```
+Use the MSYS2 terminal or Command Prompt, **not PowerShell**. PowerShell has no `<` and saves `>` files as UTF-16, which MATLAB can't read. The logs in `sim/` are already generated, so you only need this to re-run them.
+
 `-DSIM` changes one thing: the elbow's `IK_ZERO` is set to 45° so the workspace fits inside ±85°, because the real value was never measured.
 
 ---

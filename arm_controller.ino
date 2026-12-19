@@ -53,7 +53,12 @@ const ArmGeometry GEO = {90.0f, 146.1f, 370.0f, 81.0f};
 //          left, shoulder up, elbow/wrist counter-clockwise seen from the
 //          arm's left side), else -1.
 // PLACEHOLDERS: put your calibration numbers in before trusting 'move'.
+#ifdef SIM   // PC simulator only (sim/): elbow servo centred on our workspace.
+             // The real value was never measured: motor 2 failed on 19 Dec.
+const float IK_ZERO[4] = {0, 0, 45, 0};
+#else
 const float IK_ZERO[4] = {0, 0, 0, 0};
+#endif
 const float IK_SIGN[4] = {1, 1, 1, 1};
 
 // Joint limits (0 = centre). Find each one with m J A in 5-degree steps,
@@ -417,14 +422,20 @@ int planIK(float x, float y, float z, float pitchDeg, float* out, float* ikDeg) 
   return result;
 }
 
-// G: one CSV line per finished IK move. Copy these into the twin log.
+// G: one CSV line per finished IK move.
 // LOG,t_ms,target_x,target_y,target_z,pitch,base,shoulder,elbow,wrist,fk_x,fk_y,fk_z
+// The four angles are IK angles in degrees (shoulder from horizontal,
+// elbow and wrist relative), so the MATLAB twin can use them directly.
 void printLog() {
   float x, y, z;
-  currentXYZ(&x, &y, &z);
+  JointAngles q;
+  jointsToIk(cur, &q);
+  fk_solve(&GEO, &q, &x, &y, &z);
+  float ik[4] = {q.base, q.shoulder, q.elbow, q.wrist};
   LINK.print("LOG,"); LINK.print(millis() - moveT0);
-  for (int k = 0; k < 4; k++) { LINK.print(','); LINK.print(logTarget[k], 1); }
-  for (int j = 0; j < 4; j++) { LINK.print(','); LINK.print(cur[j], 2); }
+  for (int k = 0; k < 3; k++) { LINK.print(','); LINK.print(logTarget[k], 1); }
+  LINK.print(','); LINK.print((q.shoulder + q.elbow + q.wrist) * RAD_TO_DEG, 2);
+  for (int j = 0; j < 4; j++) { LINK.print(','); LINK.print(ik[j] * RAD_TO_DEG, 2); }
   LINK.print(','); LINK.print(x, 1);
   LINK.print(','); LINK.print(y, 1);
   LINK.print(','); LINK.println(z, 1);
@@ -631,7 +642,7 @@ void handleLine(String line, int port) {
       return;
     }
     int j; float d;
-    if (!parseJA(line, j, d) || fabs(d) > 30) { LINK.println("Use: trim J D  (J = 0-5, D = -30 to 30 degrees)  or: trim reset"); return; }
+    if (!parseJA(line, j, d) || fabs(d) > 30) { LINK.println("ERR USAGE: trim J D  (J = 0-5, D = -30 to 30 degrees)  or: trim reset"); return; }
     float old = trim[j];
     if (active[j]) {              // max 30 steps of 20 ms: short enough to block
       while (fabs(trim[j] - d) > 0.5) {
@@ -650,7 +661,7 @@ void handleLine(String line, int port) {
   }
   if (line.startsWith("m ")) {
     int j; float a;
-    if (!parseJA(line, j, a)) { LINK.println("Use: m J A  (J = 0-5, A = -85 to 85, 0 = centre)"); return; }
+    if (!parseJA(line, j, a)) { LINK.println("ERR USAGE: m J A  (J = 0-5, A = -85 to 85, 0 = centre)"); return; }
     if (!active[j]) {
       // first command to this joint since power-up: the original code also
       // started it from PARK, so do the same

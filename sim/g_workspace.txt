@@ -1,0 +1,165 @@
+# ===== Exercise G: full-workspace firmware vs twin, PC simulator, full arm =====
+# build: g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim
+# run:   sim/arm_sim < sim/g_workspace.txt > sim/g_workspace_log.txt
+# then in MATLAB: compare_twin('sim/g_workspace_log.txt')
+# --- start-up: give every joint an angle, save it as the default pose, go
+m 0 0
+m 1 0
+m 2 0
+m 3 0
+m 4 0
+m 5 0
+@idle
+save
+go
+@idle
+move 318 -318 21
+@idle
+move 423 -154 21
+@idle
+move 450 0 21
+@idle
+move 423 154 21
+@idle
+move 318 318 21
+@idle
+move 339 -339 21
+@idle
+move 451 -164 21
+@idle
+move 480 0 21
+@idle
+move 451 164 21
+@idle
+move 339 339 21
+@idle
+move 361 -361 21
+@idle
+move 479 -174 21
+@idle
+move 510 0 21
+@idle
+move 479 174 21
+@idle
+move 361 361 21
+@idle
+move 382 -382 21
+@idle
+move 507 -185 21
+@idle
+move 540 0 21
+@idle
+move 507 185 21
+@idle
+move 382 382 21
+@idle
+move 403 -403 21
+@idle
+move 536 -195 21
+@idle
+move 570 0 21
+@idle
+move 536 195 21
+@idle
+move 403 403 21
+@idle
+move 318 -318 60
+@idle
+move 423 -154 60
+@idle
+move 450 0 60
+@idle
+move 423 154 60
+@idle
+move 318 318 60
+@idle
+move 339 -339 60
+@idle
+move 451 -164 60
+@idle
+move 480 0 60
+@idle
+move 451 164 60
+@idle
+move 339 339 60
+@idle
+move 361 -361 60
+@idle
+move 479 -174 60
+@idle
+move 510 0 60
+@idle
+move 479 174 60
+@idle
+move 361 361 60
+@idle
+move 382 -382 60
+@idle
+move 507 -185 60
+@idle
+move 540 0 60
+@idle
+move 507 185 60
+@idle
+move 382 382 60
+@idle
+move 403 -403 60
+@idle
+move 536 -195 60
+@idle
+move 570 0 60
+@idle
+move 536 195 60
+@idle
+move 403 403 60
+@idle
+move 318 -318 100
+@idle
+move 423 -154 100
+@idle
+move 450 0 100
+@idle
+move 423 154 100
+@idle
+move 318 318 100
+@idle
+move 339 -339 100
+@idle
+move 451 -164 100
+@idle
+move 480 0 100
+@idle
+move 451 164 100
+@idle
+move 339 339 100
+@idle
+move 361 -361 100
+@idle
+move 479 -174 100
+@idle
+move 510 0 100
+@idle
+move 479 174 100
+@idle
+move 361 361 100
+@idle
+move 382 -382 100
+@idle
+move 507 -185 100
+@idle
+move 540 0 100
+@idle
+move 507 185 100
+@idle
+move 382 382 100
+@idle
+move 403 -403 100
+@idle
+move 536 -195 100
+@idle
+move 570 0 100
+@idle
+move 536 195 100
+@idle
+move 403 403 100
+@idle

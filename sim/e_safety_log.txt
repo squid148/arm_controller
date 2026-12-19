@@ -1,0 +1,135 @@
+[      0 ms] # PCA9685 found
+[      0 ms] # READY. move/ik x y z [pitch], grip open|close, home, stop, reset, status, where,
+[      0 ms] #        m J A, save [N], poses, goto N, clear, go, park, x, s, i, 0-5, a, trim J D, trims
+[      0 ms] # No default pose saved yet. Move every joint with m J A, then type save.
+# ===== Exercise E safety tests, run in the PC simulator =====
+# build: g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim
+# run:   sim/arm_sim < sim/e_safety.txt > sim/e_safety_log.txt
+# --- start-up: give every joint an angle, save it as the default pose, go
+[      0 ms] >> m 0 0
+[      1 ms] # RX: m 0 0
+[      2 ms] DONE
+[     50 ms] >> m 1 0
+[     51 ms] # RX: m 1 0
+[     52 ms] DONE
+[    100 ms] >> m 2 0
+[    101 ms] # RX: m 2 0
+[    102 ms] DONE
+[    150 ms] >> m 3 0
+[    151 ms] # RX: m 3 0
+[    152 ms] DONE
+[    200 ms] >> m 4 0
+[    201 ms] # RX: m 4 0
+[    202 ms] DONE
+[    250 ms] >> m 5 0
+[    251 ms] # RX: m 5 0
+[    252 ms] DONE
+[    305 ms] >> save
+[    306 ms] # RX: save
+[    306 ms] OK saved pose 0
+[    355 ms] >> go
+[    356 ms] # RX: go
+[    356 ms] OK going to the default pose ...
+[    857 ms] DONE ready
+#
+# --- E1: STOP in the middle of a move freezes the arm where it is
+[    862 ms] >> move 450 150 21
+[    863 ms] # RX: move 450 150 21
+[    863 ms] OK
+[   1212 ms] (sim) angles: base=5.72 shoulder=17.98 elbow=-13.76 wrist=9.75 wrist_rot=0.00 gripper=0.00
+[   1212 ms] >> stop
+[   1213 ms] ESTOP
+[   1213 ms] # stopped: STOP command
+[   1262 ms] (sim) angles: base=5.72 shoulder=17.98 elbow=-13.76 wrist=9.75 wrist_rot=0.00 gripper=0.00
+# two seconds later the angles have not changed:
+[   3262 ms] (sim) angles: base=5.72 shoulder=17.98 elbow=-13.76 wrist=9.75 wrist_rot=0.00 gripper=0.00
+#
+# --- E2: while stopped, every motion command is refused until reset
+[   3262 ms] >> move 500 0 21
+[   3263 ms] # RX: move 500 0 21
+[   3263 ms] ERR ESTOP (type reset)
+[   3312 ms] >> m 0 10
+[   3313 ms] # RX: m 0 10
+[   3313 ms] ERR ESTOP (type reset)
+[   3362 ms] >> home
+[   3363 ms] # RX: home
+[   3363 ms] ERR ESTOP (type reset)
+[   3412 ms] >> reset
+[   3413 ms] # RX: reset
+[   3413 ms] OK
+[   3462 ms] >> move 500 0 21
+[   3463 ms] # RX: move 500 0 21
+[   3463 ms] OK
+[   4084 ms] LOG,621,500.0,0.0,21.0,-0.00,0.00,49.18,-78.22,29.03,500.0,0.0,21.0
+[   4084 ms] DONE
+#
+# --- E3: a second move sent while one is running is refused (no queue jumping)
+[   4089 ms] >> move 450 -150 21
+[   4090 ms] # RX: move 450 -150 21
+[   4090 ms] OK
+[   4339 ms] >> move 500 0 21
+[   4340 ms] # RX: move 500 0 21
+[   4340 ms] ERR BUSY
+[   4451 ms] LOG,361,450.0,-150.0,21.0,0.00,-18.43,57.94,-89.35,31.41,450.0,-150.0,21.0
+[   4451 ms] DONE
+#
+# --- E4: x makes the arm go limp straight away, even mid-move
+[   4456 ms] >> go
+[   4457 ms] # RX: go
+[   4457 ms] OK already homed. Use home to return to the default pose.
+[   4457 ms] DONE
+[   4511 ms] >> move 450 150 21
+[   4512 ms] # RX: move 450 150 21
+[   4512 ms] OK
+[   4861 ms] >> x
+[   4862 ms] # RX: x
+[   4862 ms] Released. Servos are limp.
+[   5911 ms] >> go
+[   5912 ms] # RX: go
+[   5912 ms] OK going to the default pose ...
+[   6413 ms] DONE ready
+#
+# --- E5: link watchdog. The voice PC sends STATUS every second over Bluetooth.
+# It starts a long sequence (joint test 'a'), then the PC goes silent.
+[   7918 ms] >> a   (bt)
+[   7919 ms] # RX: a
+[   7919 ms] OK
+# PC crashes / Bluetooth drops here:
+[  11420 ms] ESTOP
+[  11420 ms] # stopped: link lost (no line from the PC for 3 s)
+[  12968 ms] (sim) angles: base=0.00 shoulder=-10.00 elbow=0.00 wrist=0.00 wrist_rot=0.00 gripper=0.00
+[  12968 ms] >> reset   (bt)
+[  12969 ms] # RX: reset
+[  12969 ms] OK
+#
+# --- E6: same, but the heartbeat keeps coming, so nothing trips
+[  13018 ms] >> go   (bt)
+[  13019 ms] # RX: go
+[  13019 ms] OK already homed. Use home to return to the default pose.
+[  13019 ms] DONE
+[  13073 ms] >> move 450 150 21   (bt)
+[  13074 ms] # RX: move 450 150 21
+[  13074 ms] OK
+[  14415 ms] LOG,1341,450.0,150.0,21.0,0.00,18.43,57.94,-89.35,31.41,450.0,150.0,21.0
+[  14415 ms] DONE
+[  14420 ms] >> move 500 -100 60   (bt)
+[  14421 ms] # RX: move 500 -100 60
+[  14421 ms] OK
+[  15002 ms] LOG,581,500.0,-100.0,60.0,0.00,-11.31,52.52,-75.75,23.23,500.0,-100.0,60.0
+[  15002 ms] DONE
+#
+# --- E7: bad input never moves the arm
+[  15007 ms] >> move 900 0 0
+[  15008 ms] # RX: move 900 0 0
+[  15008 ms] ERR REACH
+[  15057 ms] >> move 500 abc 21
+[  15058 ms] # RX: move 500 abc 21
+[  15058 ms] ERR USAGE: move x y z [pitch]
+[  15107 ms] >> m 9 10
+[  15108 ms] # RX: m 9 10
+[  15108 ms] ERR USAGE: m J A  (J = 0-5, A = -85 to 85, 0 = centre)
+[  15157 ms] >> hello
+[  15158 ms] # RX: hello
+[  15158 ms] ERR UNKNOWN
+[  15207 ms] >> status
+[  15208 ms] STATE IDLE 500 -100 60 GRIP CLOSED

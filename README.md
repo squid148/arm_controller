@@ -1,14 +1,13 @@
 # Step 2 firmware: Exercises B, E and G
 
+**Status, 19 Dec:** the elbow servo (motor 2) failed and can't be replaced, so none of this has been run on the arm. B, E and G are tested in a **PC simulator** that runs this exact firmware code (see `sim/`). The arm tests we would have done are listed under each section, so the report can say what was planned and what was substituted.
+
 Files:
 
 - `arm_controller.ino` is Jamie's `main.cpp` with B, E and G added. Every original command still works.
-- `ik.c`, `ik.h` hold Toby's inverse kinematics (tested by `test/test_ik.c`; the Arduino IDE ignores the `test` folder).
-- `twin_comparison/compare_twin.m`, `twin_trials.csv` and `tee_trials.csv` are for Exercise G.
-
-Open `arm_controller.ino` in the Arduino IDE. The folder name must match the file name. Choose the board **Arduino Nano Every** and click Verify.
-
-It was checked on a PC against stand-in Arduino libraries. It has not yet been compiled for the real board or run on the arm, so do the first test with the arm supported.
+- `ik.c`, `ik.h` hold Toby's inverse kinematics, tested by `test/test_ik.c`. The Arduino IDE ignores the `test` and `sim` folders.
+- `sim/` holds the PC simulator, the test scripts and their saved logs.
+- `twin_comparison/compare_twin.m` is the MATLAB firmware-vs-twin comparison (Exercise G).
 
 ---
 
@@ -51,6 +50,8 @@ Everything you measure goes in the **CALIBRATION BLOCK** at the top of the file.
 
 Type `trim reset` once, so that every offset lives in `IK_ZERO` and there is only one place to look.
 
+**Planned on the arm but not possible:** all of the above. Only the shoulder, base and wrist could have been calibrated without the elbow, and `move` needs all four.
+
 **Check that calibration worked:** after `go`, run `move 500 0 21`, then `where`. The `where` output should read back 500 0 21. Then measure the real ball centre with a ruler. If it is out by more than about 10 mm, one of `IK_ZERO` or `GEO` is wrong. The Exercise G script shows which axis is off.
 
 ---
@@ -60,7 +61,7 @@ Type `trim reset` once, so that every offset lives in `IK_ZERO` and there is onl
 | Feature | How it works | Wiring |
 |---|---|---|
 | **STOP** | It is checked before every other command, at any time, including mid-move. The arm freezes where it is, holding position, and replies `ESTOP`. After that, every motion command gets `ERR ESTOP` until `reset`. | none |
-| **E-stop button** | An interrupt on D2 sets a flag. `checkSafety()` sees it on the next loop pass, within milliseconds, and does the same thing as STOP. `reset` is refused (`ERR BUTTON`) while the button is still pressed. | **Normally-closed** button between **D2 and GND**. The pull-up is internal. Pressed, or a broken wire, reads HIGH and means stop, so a loose wire fails safe. Until the button is fitted, a jumper wire from D2 to GND is needed or the arm stays stopped. On the bench you can instead set `ESTOP_FITTED = false`. |
+| **E-stop button** | An interrupt on D2 sets a flag. `checkSafety()` sees it on the next loop pass, within milliseconds, and does the same thing as STOP. `reset` is refused (`ERR BUTTON`) while the button is still pressed. | **Normally-closed** button between **D2 and GND**. The pull-up is internal. Pressed, or a broken wire, reads HIGH and means stop, so a loose wire fails safe. It is switched off for now (`ESTOP_FITTED = false`) because no button is fitted. |
 | **LEDs** | Green means idle (blinking means not homed yet, so type `go`). Amber means moving. Red solid means e-stop. Red blinking means an error (PCA9685 not found). | D4 green, D5 amber, D6 red, each through a 220 Ω resistor to GND |
 | **Hardware watchdog** | If `loop()` stops running for about 4 s (a hang or a stuck I²C bus), the Nano resets itself. It then starts **in ESTOP** with the servos limp, and says so. | none. **Support the arm**, because after a reset it goes limp. |
 | **Link watchdog** | Only for moves sent from a port that is sending STATUS every second (the voice PC). If that port goes silent for 3 s mid-move, the arm stops and sends `ESTOP`. Typing in the Serial Monitor never trips it. | none |
@@ -69,36 +70,48 @@ The voice software sees `ESTOP` and tells the user. Saying "resume" sends `RESET
 
 The software e-stop only freezes the servos. For a real hardware e-stop, wire a second contact of the button in series with the **servo supply** too, so it cuts power to the servos even if the Nano has crashed. The arm then sags, so mention that in the report's risk assessment.
 
-**Tests to do on the arm and film for the report:**
+**Tested in the simulator** (`sim/e_safety.txt`, results in `sim/e_safety_log.txt`):
 
-1. `move` to a far point, then type `stop` halfway. The arm freezes, `ESTOP` appears, and the red LED lights.
-2. The same, but press the button.
-3. `reset` while the button is held gives `ERR BUTTON`. Release it, `reset` gives `OK`.
-4. Start the voice program, say a move, and pull the Bluetooth module's power mid-move. The arm stops within about 3 s.
+| Test | Result in the log |
+|---|---|
+| E1: `stop` mid-move | `ESTOP` within 1 ms, and the angles stay the same 2 s later |
+| E2: moves while stopped | `move`, `m`, `home` all give `ERR ESTOP`; after `reset`, moves work again |
+| E3: second move while moving | `ERR BUSY`, and the first move finishes normally |
+| E4: `x` mid-move | the arm is released straight away |
+| E5: voice PC goes silent mid-move | `ESTOP` "link lost" exactly 3 s after its last STATUS |
+| E6: heartbeat keeps coming | moves finish normally, nothing trips |
+| E7: bad input | `ERR REACH`, `ERR USAGE`, `ERR UNKNOWN`, and nothing moves |
+
+**Planned on the arm but not possible:** the same tests filmed on the real arm, plus the physical button and `reset` refused while it's held. The hardware watchdog can't be simulated. It needs the real chip.
 
 ---
 
-## G: Digital twin vs real arm
+## G: Firmware vs digital twin
 
-1. After every finished `move`, the firmware prints a line like this (the voice software ignores it):
-   `LOG,t_ms,target_x,target_y,target_z,pitch,base,shoulder,elbow,wrist,fk_x,fk_y,fk_z`
-   For example: `LOG,1401,450.0,0.0,21.0,0.0,0.00,38.20,-70.28,32.08,450.0,0.0,21.0`
-2. Tape an A3 sheet of graph paper on the plank with the base axis at (0, 0) and x pointing forward. `twin_trials.csv` lists 8 test points, 3 trials each. Before each trial, send `home` first so you approach from the same side each time.
-3. For each row:
-   - type the `move`;
-   - copy the last three LOG numbers into `fw_x, fw_y, fw_z`;
-   - measure the real ball centre into `real_x, real_y, real_z`. For x and y, use a set square down to the paper. For z, use a ruler from the plank to the middle of the ball.
-4. Do 10 full tee runs and fill in `tee_trials.csv` (success 1 or 0, and the cycle time from a phone stopwatch).
-5. In MATLAB, from that folder, run `compare_twin`. It prints the following and saves three PNGs for the report:
-   - **twin vs target**: should be 0. This checks the twin.
-   - **C vs twin**: should be under 1 mm. This proves ik.c matches the MATLAB twin.
-   - **real vs twin**: the real accuracy, as mean, max and RMS.
-   - **Per point**: accuracy (AP) and repeatability (RP = mean + 3σ, ISO 9283 style).
-   - **Tee trials**: success rate and cycle time.
+After every finished `move`, the firmware prints:
+`LOG,t_ms,target_x,target_y,target_z,pitch,base,shoulder,elbow,wrist,fk_x,fk_y,fk_z`
+The angles are IK angles in degrees, so the MATLAB twin can use them directly.
 
-If the Step 1 twin is a rigidBodyTree, replace the body of `twin_predict` at the bottom of `compare_twin.m` with its `getTransform` call. The comment there shows how.
+**What was done (no arm):**
+1. `sim/g_workspace.txt` sends 75 moves across the workspace: 5 reaches (450–570 mm) × 5 base angles (−45° to 45°) × 3 heights (21, 60, 100 mm).
+2. The simulator runs the real firmware on them and saves `sim/g_workspace_log.txt`.
+3. In MATLAB, from the repo folder, run `compare_twin('sim/g_workspace_log.txt')`. It gives:
+   - **C vs twin:** the firmware's own FK vs the MATLAB twin for the same angles. Result: mean 0.04 mm, max 0.08 mm. That's only the 2-decimal rounding in the LOG line, so ik.c matches the twin.
+   - **twin vs target:** whether the IK puts the ball where it was asked. Same result.
+   - **A 3D plot** of every target tested.
 
-**Reading the plots:** if every arrow points the same way, the error is an offset (calibration, so fix `IK_ZERO`). If the error grows with reach, it is sag or an `L2`/`L3` error. If the arrows scatter randomly, it is backlash or play in the joints.
+If the Step 1 twin is a rigidBodyTree, replace the body of `twin_fk` at the bottom of `compare_twin.m` with its `getTransform` call. That way the comparison uses the Step 1 model itself.
+
+**Planned on the arm but not possible:** measure the real ball position for 8 points × 3 trials against the twin, to get accuracy and repeatability (ISO 9283), plus 10 timed tee runs. `compare_twin(log, 'real_measurements.csv', 'tee_trials.csv')` already handles that data if it is ever collected.
+
+**Running the simulator yourself** (MSYS2 UCRT64 terminal, from the repo folder):
+```
+g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim
+sim/arm_sim < sim/e_safety.txt > sim/e_safety_log.txt
+sim/arm_sim < sim/g_workspace.txt > sim/g_workspace_log.txt
+sim/arm_sim            (type commands like in the Serial Monitor; Ctrl+C quits)
+```
+`-DSIM` changes one thing: the elbow's `IK_ZERO` is set to 45° so the workspace fits inside ±85°, because the real value was never measured.
 
 ---
 

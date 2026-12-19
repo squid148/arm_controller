@@ -28,7 +28,7 @@ void reach_sweep (const ArmGeometry *g, float z) {
 
 int main(void)
 {
-    ArmGeometry g = { 90.0f, 146.1f, 300.0f, 81.0f };  //H, L1, L2, L3 
+    ArmGeometry g = { 90.0f, 146.1f, 370.0f, 81.0f };  //H, L1, L2, L3 (L2 measured 19 Dec)
     float t[][4] = { // x, y, z (mm), pitch (deg)
         {250, 0, 0, -90}, {300, 0, 50, -90}, {200, 200, 20, -90},
         {0, 250, 100, -45}, {350, -100, 0, 0}, {400, 0, 0, -90}, {600, 0, 0, -90},

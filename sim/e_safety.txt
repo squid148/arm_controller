@@ -1,0 +1,79 @@
+# ===== Exercise E safety tests, run in the PC simulator =====
+# build: g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim
+# run:   sim/arm_sim < sim/e_safety.txt > sim/e_safety_log.txt
+# --- start-up: give every joint an angle, save it as the default pose, go
+m 0 0
+m 1 0
+m 2 0
+m 3 0
+m 4 0
+m 5 0
+@idle
+save
+go
+@idle
+#
+# --- E1: STOP in the middle of a move freezes the arm where it is
+move 450 150 21
+@wait 300
+@angles
+stop
+@angles
+@wait 2000
+# two seconds later the angles have not changed:
+@angles
+#
+# --- E2: while stopped, every motion command is refused until reset
+move 500 0 21
+m 0 10
+home
+reset
+move 500 0 21
+@idle
+#
+# --- E3: a second move sent while one is running is refused (no queue jumping)
+move 450 -150 21
+@wait 200
+move 500 0 21
+@idle
+#
+# --- E4: x makes the arm go limp straight away, even mid-move
+go
+@idle
+move 450 150 21
+@wait 300
+x
+@wait 1000
+go
+@idle
+#
+# --- E5: link watchdog. The voice PC sends STATUS every second over Bluetooth.
+# It starts a long sequence (joint test 'a'), then the PC goes silent.
+@port bt
+@heartbeat on
+@wait 1500
+a
+@wait 1000
+# PC crashes / Bluetooth drops here:
+@heartbeat off
+@wait 4000
+@angles
+reset
+#
+# --- E6: same, but the heartbeat keeps coming, so nothing trips
+go
+@idle
+@heartbeat on
+move 450 150 21
+@idle
+move 500 -100 60
+@idle
+@heartbeat off
+@port usb
+#
+# --- E7: bad input never moves the arm
+move 900 0 0
+move 500 abc 21
+m 9 10
+hello
+status

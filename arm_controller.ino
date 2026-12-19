@@ -83,7 +83,7 @@ const int PIN_ESTOP = 2;     // NC button D2 -> GND. Pressed (open) = HIGH = sto
 const int PIN_LED_GREEN = 4; // idle (blinks while not homed)
 const int PIN_LED_AMBER = 5; // moving
 const int PIN_LED_RED   = 6; // e-stop (solid), error (blinks)
-const bool ESTOP_FITTED = true;          // false = ignore D2 (bench only)
+const bool ESTOP_FITTED = false;         // no button fitted yet: D2 ignored. Set true once the NC button is wired
 const unsigned long LINK_TIMEOUT_MS = 3000;  // PC silent this long mid-move -> stop
 
 // SERIAL PORTS: on the Nano Every, "Serial" is the USB cable and "Serial1"

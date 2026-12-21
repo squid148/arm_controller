@@ -1,0 +1,113 @@
+# ===== Exercise F: teach mode (SAVE / DEL / PLAY), run in the PC simulator =====
+# build: g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim
+# run:   sim/arm_sim < sim/f_teach.txt > sim/f_teach_log.txt
+# --- start-up: give every joint an angle, save it as the default pose (slot 0), go
+m 0 0
+m 1 0
+m 2 0
+m 3 0
+m 4 0
+m 5 0
+@idle
+save 0
+go
+@idle
+#
+# --- F1: teach a 10-pose tee cycle into slots 1-10 (SYS-09: at least 10 poses)
+grip open
+@idle
+move 500 -150 100
+@idle
+save 1
+move 500 -150 21
+@idle
+save 2
+grip close
+@idle
+save 3
+move 500 -150 100
+@idle
+save 4
+move 520 0 100
+@idle
+save 5
+move 520 150 100
+@idle
+save 6
+move 520 150 60
+@idle
+save 7
+grip open
+@idle
+save 8
+move 520 150 100
+@idle
+save 9
+move 500 0 100
+@idle
+save 10
+poses
+#
+# --- F2: go home, then PLAY runs slots 1-10 on its own; it ends at pose 10
+home
+@idle
+where
+play
+@idle
+where
+#
+# --- F3: replay 5 times; 'where' after each run shows the same end pose
+play
+@idle
+where
+play
+@idle
+where
+play
+@idle
+where
+play
+@idle
+where
+play
+@idle
+where
+#
+# --- F4: PLAY with a list runs only those slots, in the order given
+play 6 2
+@idle
+where
+#
+# --- F5: DEL removes a slot; PLAY skips it; playing it by number is refused
+del 10
+play 10
+play
+@idle
+where
+#
+# --- F6: the voice program's form (upper case), and slot 11
+SAVE 11
+DEL 11
+PLAY 1
+@idle
+#
+# --- F7: refusals
+del 0
+save 12
+del 12
+play 1 x
+#
+# --- F8: STOP during PLAY freezes the arm and cancels the rest of the sequence
+play
+@wait 1500
+stop
+@angles
+@wait 3000
+@angles
+play
+reset
+#
+# --- F9: clear empties every slot
+clear
+poses
+play

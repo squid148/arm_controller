@@ -31,8 +31,13 @@
 //   status              STATE <IDLE|MOVING|ESTOP|ERROR> x y z GRIP <OPEN|CLOSED>
 //   where               forward kinematics of the current angles
 //   m J A               move one joint to A (-85..85, 0 = centre)
-//   save / save N, poses, goto N, clear, go, park, x, s, i, 0-5, a,
+//   save / save N       store the current pose (plain save = lowest free slot)
+//   del N               delete slot N (1-11). OK
+//   play / play N N ... play slots 1-11 in order (or the listed ones),
+//                       standalone, 0.3 s at each pose. OK playing n poses ... DONE
+//   poses, goto N, clear, go, park, x, s, i, 0-5, a,
 //   trim J D, trims, trim reset      (as in the original main.cpp)
+//   Slots (F): 12, kept in EEPROM. Slot 0 = default pose; 1-11 = taught sequence.
 // =====================================================================
 
 // #####################################################################
@@ -118,15 +123,20 @@ const int STEP_DELAY_MS = 20;     // time per motion step: bigger = slower
 const float MOVE_STEP_DEG = 1.0;  // fastest joint moves at most this per step
 
 // ---- saved poses (kept in EEPROM) ----
-const int MAXP = 8;
-const uint16_t MAGIC = 0xA51E;
+// F: 12 slots. Slot 0 is the default pose (used by go and home); slots 1-11
+// hold a taught sequence that PLAY runs on its own, without the PC.
+// Angles are stored as whole tenths of a degree (int16), so 12 poses fit in
+// the Nano Every's 256-byte EEPROM: 12 x 6 x 2 = 144 bytes, plus the trims.
+const int MAXP = 12;
+const uint16_t MAGIC = 0xA520;    // changed from 0xA51E: old 8-slot data is not read
 struct Store {
   uint16_t magic;
-  uint8_t count;
-  float pose[MAXP][N];
+  uint16_t used;                  // bit p set = slot p holds a pose
+  int16_t pose[MAXP][N];          // tenths of a degree
 };
 Store store;
 float homePose[N];                // the default pose = saved pose 0
+const uint16_t PLAY_DWELL_MS = 300;   // pause at each pose during PLAY
 
 // ---- per-joint trim (EEPROM, after the pose store) ----
 // Advice: keep all trims at 0 (trim reset) and put offsets in IK_ZERO only,
@@ -216,15 +226,28 @@ void loadTrim() {
     if (isnan(trimStore.v[j]) || fabs(trimStore.v[j]) > 45) trimStore.v[j] = 0;
 }
 
+bool slotUsed(int p) { return p >= 0 && p < MAXP && (store.used & (1u << p)); }
+int slotCount() { int n = 0; for (int p = 0; p < MAXP; p++) if (slotUsed(p)) n++; return n; }
+
+void getPose(int p, float* q) {
+  for (int j = 0; j < N; j++) q[j] = store.pose[p][j] / 10.0f;
+}
+
+void putPose(int p, const float* q) {
+  for (int j = 0; j < N; j++) { float t = q[j] * 10.0f; store.pose[p][j] = (int16_t)(t >= 0 ? t + 0.5f : t - 0.5f); }  // round to 0.1 deg
+  store.used |= (1u << p);
+}
+
 void refreshHome() {
-  for (int j = 0; j < N; j++) homePose[j] = (store.count > 0) ? store.pose[0][j] : 0;
+  if (slotUsed(0)) getPose(0, homePose);
+  else for (int j = 0; j < N; j++) homePose[j] = 0;
 }
 
 void loadStore() {
   EEPROM.get(0, store);
-  if (store.magic != MAGIC || store.count > MAXP) {
+  if (store.magic != MAGIC || (store.used >> MAXP) != 0) {
     store.magic = MAGIC;
-    store.count = 0;
+    store.used = 0;
     for (int p = 0; p < MAXP; p++)
       for (int j = 0; j < N; j++) store.pose[p][j] = 0;
   }
@@ -457,11 +480,14 @@ void printAngles(const float* p) {
 }
 
 void printPoses() {
-  if (store.count == 0) { LINK.println("No poses saved yet."); return; }
-  for (int p = 0; p < store.count; p++) {
+  if (store.used == 0) { LINK.println("No poses saved yet."); return; }
+  for (int p = 0; p < MAXP; p++) {
+    if (!slotUsed(p)) continue;
     if (p == 0) LINK.print("Pose 0 (default): ");
     else { LINK.print("Pose "); LINK.print(p); LINK.print(": "); }
-    printAngles(store.pose[p]);
+    float q[N];
+    getPose(p, q);
+    printAngles(q);
   }
 }
 
@@ -627,7 +653,7 @@ void handleLine(String line, int port) {
   if (state == ST_MOVING) { LINK.println("ERR BUSY"); return; }
 
   if (line == "clear") {
-    store.count = 0;
+    store.used = 0;
     saveStore();
     refreshHome();
     LINK.println("All saved poses erased. The next save becomes the default pose.");
@@ -679,20 +705,32 @@ void handleLine(String line, int port) {
       LINK.println(" has not been moved yet. Use m J A on every joint first.");
       return;
     }
-    int slot = store.count;
+    int slot = -1;                // plain save: the lowest free slot
     if (line.length() > 4) {
       String sa = line.substring(5);
       sa.trim();
       if (!isUInt(sa)) { LINK.println("ERR USAGE: save   or   save N"); return; }
       slot = sa.toInt();
-      if (slot > store.count) { LINK.println("ERR SLOT: no such slot yet. Use save to add the next one."); return; }
+      if (slot >= MAXP) { LINK.println("ERR SLOT: N must be 0 to 11"); return; }
+    } else {
+      for (int p = 0; p < MAXP && slot < 0; p++) if (!slotUsed(p)) slot = p;
+      if (slot < 0) { LINK.println("ERR FULL: use save N to overwrite, del N, or clear."); return; }
     }
-    if (slot >= MAXP) { LINK.println("ERR FULL: use save N to overwrite, or clear."); return; }
-    for (int j = 0; j < N; j++) store.pose[slot][j] = cur[j];
-    if (slot == store.count) store.count++;
+    putPose(slot, cur);
     saveStore();
     refreshHome();
     LINK.print("OK saved pose "); LINK.println(slot);
+    return;
+  }
+  if (line.startsWith("del ")) {
+    String sd = line.substring(4);
+    sd.trim();
+    if (!isUInt(sd) || sd.toInt() >= MAXP) { LINK.println("ERR SLOT: del N  (N = 1 to 11)"); return; }
+    int slot = sd.toInt();
+    if (slot == 0) { LINK.println("ERR SLOT: slot 0 is the default pose. Use save 0 to change it, or clear."); return; }
+    store.used &= ~(1u << slot);
+    saveStore();
+    LINK.print("OK deleted pose "); LINK.println(slot);   // also OK if it was already empty
     return;
   }
   if (line.startsWith("move ")) {
@@ -714,7 +752,7 @@ void handleLine(String line, int port) {
     return;
   }
   if (line == "go") {
-    if (store.count == 0) { LINK.println("ERR NO HOME: move every joint with m J A, then type save."); return; }
+    if (!slotUsed(0)) { LINK.println("ERR NO HOME: move every joint with m J A, then type save."); return; }
     if (homed) { LINK.println("OK already homed. Use home to return to the default pose."); LINK.println("DONE"); return; }
     LINK.println("OK going to the default pose ...");
     for (int j = 0; j < N; j++) writeJoint(j, PARK[j]);   // assume the arm is at PARK
@@ -738,9 +776,34 @@ void handleLine(String line, int port) {
   } else if (line.startsWith("goto ")) {
     String sn = line.substring(5);
     sn.trim();
-    if (!isUInt(sn) || sn.toInt() >= store.count) { LINK.println("ERR SLOT: goto N  (N = a saved pose, see poses)"); return; }
+    if (!isUInt(sn) || !slotUsed(sn.toInt())) { LINK.println("ERR SLOT: goto N  (N = a saved pose, see poses)"); return; }
     LINK.println("OK");
-    queuePose(store.pose[sn.toInt()], 0);
+    float q[N];
+    getPose(sn.toInt(), q);
+    queuePose(q, 0);
+    beginMove(AFTER_DONE, "DONE");
+  } else if (line == "play" || line.startsWith("play ")) {
+    // F: play the listed slots in order, or every taught slot 1-11.
+    int list[MAXP], n = 0;
+    if (line.length() > 4) {
+      float v[MAXP];
+      int k = parseNums(line, v, MAXP);
+      if (k <= 0) { LINK.println("ERR USAGE: play   or   play N N ...  (up to 12 slots)"); return; }
+      for (int i = 0; i < k; i++) {
+        int p = (int)v[i];
+        if (v[i] != p || !slotUsed(p)) { LINK.print("ERR SLOT: pose "); LINK.print(v[i], 0); LINK.println(" is empty"); return; }
+        list[n++] = p;
+      }
+    } else {
+      for (int p = 1; p < MAXP; p++) if (slotUsed(p)) list[n++] = p;
+      if (n == 0) { LINK.println("ERR SLOT: no sequence saved (slots 1-11 are empty)"); return; }
+    }
+    LINK.print("OK playing "); LINK.print(n); LINK.println(n == 1 ? " pose" : " poses");
+    for (int i = 0; i < n; i++) {
+      float q[N];
+      getPose(list[i], q);
+      queuePose(q, PLAY_DWELL_MS);
+    }
     beginMove(AFTER_DONE, "DONE");
   } else if (line == "park") {
     LINK.println("OK");
@@ -819,8 +882,8 @@ void setup() {
     LINK.println("# E-stop button is pressed (or not wired: D2 must go to GND through the NC button).");
   }
   LINK.println("# READY. move/ik x y z [pitch], grip open|close, home, stop, reset, status, where,");
-  LINK.println("#        m J A, save [N], poses, goto N, clear, go, park, x, s, i, 0-5, a, trim J D, trims");
-  if (store.count > 0) LINK.println("# Switch the servo supply on, support the arm, then type go.");
+  LINK.println("#        m J A, save [N], del N, play [N ...], poses, goto N, clear, go, park, x, s, i, 0-5, a, trim J D, trims");
+  if (slotUsed(0)) LINK.println("# Switch the servo supply on, support the arm, then type go.");
   else LINK.println("# No default pose saved yet. Move every joint with m J A, then type save.");
   wdtStart();
 }

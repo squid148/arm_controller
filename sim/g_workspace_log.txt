@@ -1,6 +1,6 @@
 [      0 ms] # PCA9685 found
 [      0 ms] # READY. move/ik x y z [pitch], grip open|close, home, stop, reset, status, where,
-[      0 ms] #        m J A, save [N], poses, goto N, clear, go, park, x, s, i, 0-5, a, trim J D, trims
+[      0 ms] #        m J A, save [N], del N, play [N ...], poses, goto N, clear, go, park, x, s, i, 0-5, a, trim J D, trims
 [      0 ms] # No default pose saved yet. Move every joint with m J A, then type save.
 # ===== Exercise G: full-workspace firmware vs twin, PC simulator, full arm =====
 # build: g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim

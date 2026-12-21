@@ -1,10 +1,10 @@
-# Step 2 firmware: Exercises B, E and G
+# Step 2 firmware: Exercises B, E, F and G
 
-**Status, 19 Dec:** the elbow servo (motor 2) failed and can't be replaced, so none of this has been run on the arm. B, E and G are tested in a **PC simulator** that runs this exact firmware code (see `sim/`). The arm tests we would have done are listed under each section, so the report can say what was planned and what was substituted.
+**Status, 19 Dec:** the elbow servo (motor 2) failed and can't be replaced, so none of this has been run on the arm. B, E, F and G are tested in a **PC simulator** that runs this exact firmware code (see `sim/`). The arm tests we would have done are listed under each section, so the report can say what was planned and what was substituted.
 
 Files:
 
-- `arm_controller.ino` is Jamie's `main.cpp` with B, E and G added. Every original command still works.
+- `arm_controller.ino` is Jamie's `main.cpp` with B, E, F and G added. Every original command still works.
 - `ik.c`, `ik.h` hold Toby's inverse kinematics, tested by `test/test_ik.c`. The Arduino IDE ignores the `test` and `sim` folders.
 - `sim/` holds the PC simulator, the test scripts and their saved logs.
 - `twin_comparison/compare_twin.m` is the MATLAB firmware-vs-twin comparison (Exercise G).
@@ -117,6 +117,28 @@ Use the MSYS2 terminal or Command Prompt, **not PowerShell**. PowerShell has no 
 
 ---
 
+## F: Teach mode (SAVE / DEL / PLAY)
+
+**What it does.** The Nano keeps 12 pose slots in EEPROM, so a taught task survives a power cycle and plays without the PC.
+
+- Slot 0 is the default pose (`go` and `home` use it). Slots 1 to 11 hold a taught sequence, which meets SYS-09 (at least 10 poses).
+- `save N` stores all six joint angles, gripper included, in slot N. A plain `save` uses the lowest free slot.
+- `del N` empties slot N (1 to 11). Slot 0 can only be overwritten (`save 0`) or cleared (`clear`).
+- `play` runs every filled slot from 1 to 11 in order, pausing 0.3 s at each pose. `play 6 2` runs only those slots, in that order. Reply: `OK playing n poses`, then `DONE`. `stop` freezes it like any other move.
+- Commands are not case-sensitive, so the voice program's `SAVE n` / `DEL n` / `PLAY` work as they are.
+
+**Why 16-bit storage.** The Nano Every has 256 bytes of EEPROM. Twelve poses of six `float`s would need 288 bytes. Storing each angle as whole tenths of a degree (`int16`) takes 144 bytes, and the store plus the trims fit in 174. A tenth of a degree is finer than the servos can position. Changing the layout also resets any poses and trims saved by the old 8-slot firmware.
+
+**What was done (no arm):** `sim/f_teach.txt` teaches a 10-pose pick-and-tee cycle, plays it 6 times, plays a chosen list, deletes a slot, tries the voice program's upper-case form, checks the refusals, and stops a sequence part-way. Log: `sim/f_teach_log.txt`.
+
+- All 6 replays end at the same point (500.06, 0.00, 100.51 mm for a 500, 0, 100 target), so simulated repeatability is 0 mm. The 0.5 mm offset from the target is the 0.1° storage rounding. The [ver 16] criterion is 5 mm.
+- One 10-pose cycle takes 7.0 s at the firmware's motion speed (1° per 20 ms, plus 0.3 s per pose). That is simulated, not real servo speed.
+- `stop` during `play` froze the arm, and the angles were unchanged 3 s later. `play` was refused until `reset`.
+
+**Planned on the arm but not possible:** record 10 poses on the real arm and replay them 5 times, measuring each pose against a grid ([ver 16]).
+
+---
+
 ## Command summary
 
 | Command | Reply |
@@ -126,7 +148,9 @@ Use the MSYS2 terminal or Command Prompt, **not PowerShell**. PowerShell has no 
 | `stop` | `ESTOP` |
 | `reset` | `OK` or `ERR BUTTON` |
 | `status` | `STATE IDLE 450 0 21 GRIP OPEN` |
+| `save [N]`, `del N` | `OK saved pose N` / `OK deleted pose N`, or `ERR SLOT` / `ERR FULL` / `ERR NOT READY` |
+| `play`, `play N N ...` | `OK playing n poses` … `DONE`, or `ERR SLOT` |
 | `ik x y z [pitch]`, `where`, `s`, `poses`, `trims`, `i` | information only, never moves |
 | anything else | `ERR UNKNOWN` (`ERR NOT READY` before `go`) |
 
-Not done yet (Exercise F): `SAVE n` / `DEL n` / `PLAY` in the voice protocol's form. The voice thread expects 12 slots, and this firmware has 8.
+The voice program's protocol uses slots 1 to 11 for a sequence sent to the arm, and leaves slot 0 (the default pose) alone.

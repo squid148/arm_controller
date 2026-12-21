@@ -1,0 +1,260 @@
+[      0 ms] # PCA9685 found
+[      0 ms] # READY. move/ik x y z [pitch], grip open|close, home, stop, reset, status, where,
+[      0 ms] #        m J A, save [N], del N, play [N ...], poses, goto N, clear, go, park, x, s, i, 0-5, a, trim J D, trims
+[      0 ms] # No default pose saved yet. Move every joint with m J A, then type save.
+# ===== Exercise F: teach mode (SAVE / DEL / PLAY), run in the PC simulator =====
+# build: g++ -std=gnu++17 -DSIM -Isim/stubs sim/sim_main.cpp ik.c -lm -o sim/arm_sim
+# run:   sim/arm_sim < sim/f_teach.txt > sim/f_teach_log.txt
+# --- start-up: give every joint an angle, save it as the default pose (slot 0), go
+[      0 ms] >> m 0 0
+[      1 ms] # RX: m 0 0
+[      2 ms] DONE
+[     50 ms] >> m 1 0
+[     51 ms] # RX: m 1 0
+[     52 ms] DONE
+[    100 ms] >> m 2 0
+[    101 ms] # RX: m 2 0
+[    102 ms] DONE
+[    150 ms] >> m 3 0
+[    151 ms] # RX: m 3 0
+[    152 ms] DONE
+[    200 ms] >> m 4 0
+[    201 ms] # RX: m 4 0
+[    202 ms] DONE
+[    250 ms] >> m 5 0
+[    251 ms] # RX: m 5 0
+[    252 ms] DONE
+[    305 ms] >> save 0
+[    306 ms] # RX: save 0
+[    306 ms] OK saved pose 0
+[    355 ms] >> go
+[    356 ms] # RX: go
+[    356 ms] OK going to the default pose ...
+[    857 ms] DONE ready
+#
+# --- F1: teach a 10-pose tee cycle into slots 1-10 (SYS-09: at least 10 poses)
+[    862 ms] >> grip open
+[    863 ms] # RX: grip open
+[    863 ms] OK
+[   1444 ms] DONE
+[   1449 ms] >> move 500 -150 100
+[   1450 ms] # RX: move 500 -150 100
+[   1450 ms] OK
+[   2511 ms] LOG,1061,500.0,-150.0,100.0,-0.00,-16.70,53.48,-70.35,16.88,500.0,-150.0,100.0
+[   2511 ms] DONE
+[   2516 ms] >> save 1
+[   2517 ms] # RX: save 1
+[   2517 ms] OK saved pose 1
+[   2566 ms] >> move 500 -150 21
+[   2567 ms] # RX: move 500 -150 21
+[   2567 ms] OK
+[   2808 ms] LOG,241,500.0,-150.0,21.0,0.00,-16.70,41.19,-67.71,26.52,500.0,-150.0,21.0
+[   2808 ms] DONE
+[   2813 ms] >> save 2
+[   2814 ms] # RX: save 2
+[   2814 ms] OK saved pose 2
+[   2863 ms] >> grip close
+[   2864 ms] # RX: grip close
+[   2864 ms] OK
+[   3845 ms] DONE
+[   3850 ms] >> save 3
+[   3851 ms] # RX: save 3
+[   3851 ms] OK saved pose 3
+[   3900 ms] >> move 500 -150 100
+[   3901 ms] # RX: move 500 -150 100
+[   3901 ms] OK
+[   4142 ms] LOG,241,500.0,-150.0,100.0,-0.00,-16.70,53.48,-70.35,16.88,500.0,-150.0,100.0
+[   4142 ms] DONE
+[   4147 ms] >> save 4
+[   4148 ms] # RX: save 4
+[   4148 ms] OK saved pose 4
+[   4197 ms] >> move 520 0 100
+[   4198 ms] # RX: move 520 0 100
+[   4198 ms] OK
+[   4519 ms] LOG,321,520.0,0.0,100.0,0.00,0.00,54.28,-71.35,17.07,520.0,0.0,100.0
+[   4519 ms] DONE
+[   4524 ms] >> save 5
+[   4525 ms] # RX: save 5
+[   4525 ms] OK saved pose 5
+[   4574 ms] >> move 520 150 100
+[   4575 ms] # RX: move 520 150 100
+[   4575 ms] OK
+[   4896 ms] LOG,321,520.0,150.0,100.0,0.00,16.09,45.50,-60.25,14.75,520.0,150.0,100.0
+[   4896 ms] DONE
+[   4901 ms] >> save 6
+[   4902 ms] # RX: save 6
+[   4902 ms] OK saved pose 6
+[   4951 ms] >> move 520 150 60
+[   4952 ms] # RX: move 520 150 60
+[   4952 ms] OK
+[   5053 ms] LOG,101,520.0,150.0,60.0,0.00,16.09,40.15,-59.76,19.61,520.0,150.0,60.0
+[   5053 ms] DONE
+[   5058 ms] >> save 7
+[   5059 ms] # RX: save 7
+[   5059 ms] OK saved pose 7
+[   5108 ms] >> grip open
+[   5109 ms] # RX: grip open
+[   5109 ms] OK
+[   6090 ms] DONE
+[   6095 ms] >> save 8
+[   6096 ms] # RX: save 8
+[   6096 ms] OK saved pose 8
+[   6145 ms] >> move 520 150 100
+[   6146 ms] # RX: move 520 150 100
+[   6146 ms] OK
+[   6247 ms] LOG,101,520.0,150.0,100.0,0.00,16.09,45.50,-60.25,14.75,520.0,150.0,100.0
+[   6247 ms] DONE
+[   6252 ms] >> save 9
+[   6253 ms] # RX: save 9
+[   6253 ms] OK saved pose 9
+[   6302 ms] >> move 500 0 100
+[   6303 ms] # RX: move 500 0 100
+[   6303 ms] OK
+[   6704 ms] LOG,401,500.0,0.0,100.0,0.00,0.00,61.97,-80.73,18.76,500.0,0.0,100.0
+[   6704 ms] DONE
+[   6709 ms] >> save 10
+[   6710 ms] # RX: save 10
+[   6710 ms] OK saved pose 10
+[   6759 ms] >> poses
+[   6760 ms] # RX: poses
+[   6760 ms] Pose 0 (default): base=0.00  shoulder=0.00  elbow=0.00  wrist=0.00  wrist_rot=0.00  gripper=0.00  
+[   6760 ms] Pose 1: base=-16.70  shoulder=53.50  elbow=-25.40  wrist=16.90  wrist_rot=0.00  gripper=30.00  
+[   6760 ms] Pose 2: base=-16.70  shoulder=41.20  elbow=-22.70  wrist=26.50  wrist_rot=0.00  gripper=30.00  
+[   6760 ms] Pose 3: base=-16.70  shoulder=41.20  elbow=-22.70  wrist=26.50  wrist_rot=0.00  gripper=-20.00  
+[   6760 ms] Pose 4: base=-16.70  shoulder=53.50  elbow=-25.40  wrist=16.90  wrist_rot=0.00  gripper=-20.00  
+[   6760 ms] Pose 5: base=0.00  shoulder=54.30  elbow=-26.30  wrist=17.10  wrist_rot=0.00  gripper=-20.00  
+[   6760 ms] Pose 6: base=16.10  shoulder=45.50  elbow=-15.30  wrist=14.80  wrist_rot=0.00  gripper=-20.00  
+[   6760 ms] Pose 7: base=16.10  shoulder=40.20  elbow=-14.80  wrist=19.60  wrist_rot=0.00  gripper=-20.00  
+[   6760 ms] Pose 8: base=16.10  shoulder=40.20  elbow=-14.80  wrist=19.60  wrist_rot=0.00  gripper=30.00  
+[   6760 ms] Pose 9: base=16.10  shoulder=45.50  elbow=-15.30  wrist=14.80  wrist_rot=0.00  gripper=30.00  
+[   6760 ms] Pose 10: base=0.00  shoulder=62.00  elbow=-35.70  wrist=18.80  wrist_rot=0.00  gripper=30.00  
+#
+# --- F2: go home, then PLAY runs slots 1-10 on its own; it ends at pose 10
+[   6809 ms] >> home
+[   6810 ms] # RX: home
+[   6810 ms] OK
+[   8031 ms] DONE
+[   8036 ms] >> where
+[   8037 ms] # RX: where
+[   8037 ms] Ball centre at x=465.01 y=0.00 z=-228.91 mm, pitch=-45.00 deg
+[   8086 ms] >> play
+[   8087 ms] # RX: play
+[   8087 ms] OK playing 10 poses
+[  15827 ms] DONE
+[  15832 ms] >> where
+[  15833 ms] # RX: where
+[  15833 ms] Ball centre at x=500.06 y=0.00 z=100.51 mm, pitch=0.10 deg
+#
+# --- F3: replay 5 times; 'where' after each run shows the same end pose
+[  15882 ms] >> play
+[  15883 ms] # RX: play
+[  15883 ms] OK playing 10 poses
+[  22883 ms] DONE
+[  22888 ms] >> where
+[  22889 ms] # RX: where
+[  22889 ms] Ball centre at x=500.06 y=0.00 z=100.51 mm, pitch=0.10 deg
+[  22938 ms] >> play
+[  22939 ms] # RX: play
+[  22939 ms] OK playing 10 poses
+[  29939 ms] DONE
+[  29944 ms] >> where
+[  29945 ms] # RX: where
+[  29945 ms] Ball centre at x=500.06 y=0.00 z=100.51 mm, pitch=0.10 deg
+[  29994 ms] >> play
+[  29995 ms] # RX: play
+[  29995 ms] OK playing 10 poses
+[  36995 ms] DONE
+[  37000 ms] >> where
+[  37001 ms] # RX: where
+[  37001 ms] Ball centre at x=500.06 y=0.00 z=100.51 mm, pitch=0.10 deg
+[  37050 ms] >> play
+[  37051 ms] # RX: play
+[  37051 ms] OK playing 10 poses
+[  44051 ms] DONE
+[  44056 ms] >> where
+[  44057 ms] # RX: where
+[  44057 ms] Ball centre at x=500.06 y=0.00 z=100.51 mm, pitch=0.10 deg
+[  44106 ms] >> play
+[  44107 ms] # RX: play
+[  44107 ms] OK playing 10 poses
+[  51107 ms] DONE
+[  51112 ms] >> where
+[  51113 ms] # RX: where
+[  51113 ms] Ball centre at x=500.06 y=0.00 z=100.51 mm, pitch=0.10 deg
+#
+# --- F4: PLAY with a list runs only those slots, in the order given
+[  51162 ms] >> play 6 2
+[  51163 ms] # RX: play 6 2
+[  51163 ms] OK playing 2 poses
+[  53723 ms] DONE
+[  53728 ms] >> where
+[  53729 ms] # RX: where
+[  53729 ms] Ball centre at x=500.03 y=-150.02 z=21.14 mm, pitch=0.00 deg
+#
+# --- F5: DEL removes a slot; PLAY skips it; playing it by number is refused
+[  53778 ms] >> del 10
+[  53779 ms] # RX: del 10
+[  53779 ms] OK deleted pose 10
+[  53828 ms] >> play 10
+[  53829 ms] # RX: play 10
+[  53829 ms] ERR SLOT: pose 10 is empty
+[  53878 ms] >> play
+[  53879 ms] # RX: play
+[  53879 ms] OK playing 9 poses
+[  60099 ms] DONE
+[  60104 ms] >> where
+[  60105 ms] # RX: where
+[  60105 ms] Ball centre at x=519.90 y=150.06 z=99.69 mm, pitch=0.00 deg
+#
+# --- F6: the voice program's form (upper case), and slot 11
+[  60154 ms] >> SAVE 11
+[  60155 ms] # RX: save 11
+[  60155 ms] OK saved pose 11
+[  60204 ms] >> DEL 11
+[  60205 ms] # RX: del 11
+[  60205 ms] OK deleted pose 11
+[  60254 ms] >> PLAY 1
+[  60255 ms] # RX: play 1
+[  60255 ms] OK playing 1 pose
+[  61195 ms] DONE
+#
+# --- F7: refusals
+[  61200 ms] >> del 0
+[  61201 ms] # RX: del 0
+[  61201 ms] ERR SLOT: slot 0 is the default pose. Use save 0 to change it, or clear.
+[  61250 ms] >> save 12
+[  61251 ms] # RX: save 12
+[  61251 ms] ERR SLOT: N must be 0 to 11
+[  61300 ms] >> del 12
+[  61301 ms] # RX: del 12
+[  61301 ms] ERR SLOT: del N  (N = 1 to 11)
+[  61350 ms] >> play 1 x
+[  61351 ms] # RX: play 1 x
+[  61351 ms] ERR USAGE: play   or   play N N ...  (up to 12 slots)
+#
+# --- F8: STOP during PLAY freezes the arm and cancels the rest of the sequence
+[  61400 ms] >> play
+[  61401 ms] # RX: play
+[  61401 ms] OK playing 9 poses
+[  62950 ms] >> stop
+[  62951 ms] ESTOP
+[  62951 ms] # stopped: STOP command
+[  63000 ms] (sim) angles: base=-16.70 shoulder=41.20 elbow=-22.70 wrist=26.50 wrist_rot=0.00 gripper=-6.00
+[  66000 ms] (sim) angles: base=-16.70 shoulder=41.20 elbow=-22.70 wrist=26.50 wrist_rot=0.00 gripper=-6.00
+[  66000 ms] >> play
+[  66001 ms] # RX: play
+[  66001 ms] ERR ESTOP (type reset)
+[  66050 ms] >> reset
+[  66051 ms] # RX: reset
+[  66051 ms] OK
+#
+# --- F9: clear empties every slot
+[  66100 ms] >> clear
+[  66101 ms] # RX: clear
+[  66101 ms] All saved poses erased. The next save becomes the default pose.
+[  66150 ms] >> poses
+[  66151 ms] # RX: poses
+[  66151 ms] No poses saved yet.
+[  66200 ms] >> play
+[  66201 ms] # RX: play
+[  66201 ms] ERR SLOT: no sequence saved (slots 1-11 are empty)
